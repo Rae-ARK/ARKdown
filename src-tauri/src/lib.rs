@@ -1,6 +1,7 @@
 mod commands;
 mod ffi;
 
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
 use tauri::{Emitter, Manager, RunEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -30,6 +31,13 @@ pub fn run() {
         .expect("error while building ARKdown");
 
     app.run(|app_handle, event| {
+        // `app_handle`/`event` are only consumed in the macOS/iOS/Android
+        // branch below; on other targets that branch compiles out
+        // entirely, which would otherwise make both parameters unused
+        // (and CI's `cargo clippy -D warnings` treats that as an error).
+        let _ = &app_handle;
+        let _ = &event;
+
         // Fired both on cold start (the file that launched the app) and
         // while already running (the user opened another .md file with
         // ARKdown set as the default handler). Declared via
@@ -37,6 +45,7 @@ pub fn run() {
         // generates the Android intent-filter / macOS UTI / Windows
         // registry entries — see
         // docs/arkdown/foundational/architecture.md#file-associations.
+        #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
         if let RunEvent::Opened { urls } = event {
             if let Some(url) = urls.into_iter().next() {
                 if let Some(window) = app_handle.get_webview_window("main") {
