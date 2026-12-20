@@ -86,36 +86,93 @@ jobs:
         with:
           includeDebug: true
 
-      - name: Upload desktop debug artifact
+      # Individual files instead of one bundle.zip: each installer type
+      # gets its own named artifact (AppImage, deb, msi, nsis exe, dmg),
+      # so downloading gives you e.g. "arkdown-linux-debug-appimage"
+      # containing just the .AppImage, not every bundle format mashed
+      # into one archive. `if-no-files-found: ignore` is required here
+      # because a given platform only ever produces a subset of these
+      # globs (Linux never has *.msi, Windows never has *.AppImage, etc).
+      - name: Upload AppImage
+        if: matrix.platform == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact-name }}
-          path: |
-            src-tauri/target/debug/bundle/**
+          name: ${{ matrix.artifact-name }}-appimage
+          path: src-tauri/target/debug/bundle/appimage/*.AppImage
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload deb
+        if: matrix.platform == 'ubuntu-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact-name }}-deb
+          path: src-tauri/target/debug/bundle/deb/*.deb
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload msi
+        if: matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact-name }}-msi
+          path: src-tauri/target/debug/bundle/msi/*.msi
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload nsis installer
+        if: matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact-name }}-nsis
+          path: src-tauri/target/debug/bundle/nsis/*.exe
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload dmg
+        if: matrix.platform == 'macos-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact-name }}-dmg
+          path: src-tauri/target/debug/bundle/dmg/*.dmg
+          if-no-files-found: ignore
           retention-days: 14
 
       # Grabs this job's own console output (every step above, including
       # tauri-action's) via the Actions API and saves it as a plain-text
       # artifact, so a failure can be diagnosed from the downloaded file
-      # instead of copy-pasting out of the Actions UI.
+      # instead of copy-pasting out of the Actions UI. Only runs and only
+      # uploads on failure now — a green build doesn't need its log kept
+      # around alongside the real build output.
       - name: Fetch job log
-        if: always()
+        if: failure()
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           job_name="desktop-debug (${{ matrix.platform }}, ${{ matrix.artifact-name }})"
-          job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
-            --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+          job_id=""
+          # The Actions API's job list for *this still-running* workflow
+          # run can lag a few seconds behind reality — this job's own
+          # "completed" status isn't guaranteed to have landed yet the
+          # instant this step starts, so a single one-shot query can read
+          # a stale/empty list and report "could not resolve" even though
+          # the job plainly exists. Retry a few times before giving up.
+          for attempt in 1 2 3 4 5; do
+            job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+              --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+            [ -n "$job_id" ] && break
+            sleep 3
+          done
           if [ -n "$job_id" ]; then
             gh run view "${{ github.run_id }}" --job "$job_id" --log > "${{ matrix.artifact-name }}.log" 2>&1 || \
               echo "Failed to fetch log for job id $job_id" >> "${{ matrix.artifact-name }}.log"
           else
-            echo "Could not resolve job id for '$job_name'" > "${{ matrix.artifact-name }}.log"
+            echo "Could not resolve job id for '$job_name' after retries" > "${{ matrix.artifact-name }}.log"
           fi
 
       - name: Upload job log
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact-name }}-log
@@ -164,6 +221,23 @@ jobs:
       - name: Install Android NDK
         run: sdkmanager --install "ndk;27.0.12077973"
 
+      # Without this, Gradle's default debug signing config generates a
+      # brand-new debug.keystore (new random key pair) on every fresh CI
+      # runner, since there's no prior ~/.android/debug.keystore lying
+      # around to reuse. A different signing key between two CI builds
+      # means `adb install` refuses to update one with the other
+      # (INSTALL_FAILED_UPDATE_INCOMPATIBLE) — you'd have to uninstall
+      # and reinstall from scratch every single time instead of testing
+      # incrementally. Committing one fixed debug keystore and copying it
+      # into place here keeps every CI-built debug APK signed with the
+      # same key. Copy this same file to ~/.android/debug.keystore on
+      # your own machine (see README) to also update over CI's builds,
+      # or vice versa.
+      - name: Install persistent debug keystore
+        run: |
+          mkdir -p ~/.android
+          cp .github/keystores/debug.keystore ~/.android/debug.keystore
+
       - name: Install Node
         uses: actions/setup-node@v7
         with:
@@ -193,25 +267,32 @@ jobs:
           retention-days: 14
 
       # Same rationale as the desktop-debug job: save this job's full
-      # console output (NDK/cargo/gradle included) as a downloadable file.
+      # console output (NDK/cargo/gradle included) as a downloadable file,
+      # only on failure, with the same retry against the Actions API's
+      # job-list lag described there.
       - name: Fetch job log
-        if: always()
+        if: failure()
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           job_name="android-debug"
-          job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
-            --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+          job_id=""
+          for attempt in 1 2 3 4 5; do
+            job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+              --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+            [ -n "$job_id" ] && break
+            sleep 3
+          done
           if [ -n "$job_id" ]; then
             gh run view "${{ github.run_id }}" --job "$job_id" --log > android-debug.log 2>&1 || \
               echo "Failed to fetch log for job id $job_id" >> android-debug.log
           else
-            echo "Could not resolve job id for '$job_name'" > android-debug.log
+            echo "Could not resolve job id for '$job_name' after retries" > android-debug.log
           fi
 
       - name: Upload job log
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: arkdown-android-debug-log

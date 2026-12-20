@@ -7,6 +7,18 @@
   <img alt="Core" src="https://img.shields.io/badge/core-C%2B%2B17-00599C?style=flat">
   <img alt="Shell" src="https://img.shields.io/badge/shell-Tauri%20v2%20%2F%20Rust-ffc131?style=flat">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue?style=flat">
+  <a href="https://github.com/Rae-ARK/arkdown/releases/latest">
+    <img alt="GitHub release" src="https://img.shields.io/github/v/release/Rae-ARK/arkdown?include_prereleases">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Rae-ARK/arkdown">
+    <img alt="Get it on Obtainium" src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="46">
+  </a>
+  <a href="https://github.com/Rae-ARK/arkdown/releases/latest">
+    <img alt="Get the Android APK from GitHub Releases" src="https://img.shields.io/badge/Android-Get%20the%20APK-3DDC84?logo=android&logoColor=white&style=for-the-badge" height="46">
+  </a>
 </p>
 
 <h4 align="center">
@@ -82,6 +94,16 @@ the exact version pinned in CI), and Rust's Android targets:
 rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
 ```
 
+To install a debug build over a previous one instead of uninstalling
+first, use the same debug signing key CI uses, by copying
+[`.github/keystores/debug.keystore`](.github/keystores/debug.keystore)
+over Gradle's default one before your first `android:dev`/`android:build`:
+
+```sh
+mkdir -p ~/.android
+cp .github/keystores/debug.keystore ~/.android/debug.keystore
+```
+
 ### C++ core, standalone
 
 ```sh
@@ -94,8 +116,8 @@ ctest --test-dir core/build --output-on-failure
 | Workflow | Trigger | What it does |
 |---|---|---|
 | [`ci.yml`](.github/workflows/ci.yml) | every push/PR | C++ core unit tests + Rust fmt/clippy/check |
-| [`build.yml`](.github/workflows/build.yml) | push to `main`/`develop` | Debug desktop bundles (Linux/macOS/Windows) + debug Android APK, uploaded as workflow artifacts |
-| [`release.yml`](.github/workflows/release.yml) | manual (`workflow_dispatch`) | Release desktop installers (signed if `TAURI_SIGNING_PRIVATE_KEY` is set) + release Android APK (signed if `ARKDOWN_KEYSTORE_BASE64` is set), published as a draft GitHub Release |
+| [`build.yml`](.github/workflows/build.yml) | push to `main`/`develop` | Debug desktop installers (AppImage/deb, msi/nsis, dmg — one artifact per file, not a zipped bundle) + debug Android APK, all signed with the same committed [`debug.keystore`](.github/keystores/debug.keystore) so builds install over each other; job logs are only kept as artifacts when a job fails |
+| [`release.yml`](.github/workflows/release.yml) | manual (`workflow_dispatch`) | Release desktop installers (signed if `TAURI_SIGNING_PRIVATE_KEY` is set) + release Android APK (signed if `ARKDOWN_KEYSTORE_BASE64` is set), published as raw files on a draft GitHub Release; job logs attached only on failure |
 
 ## The ARK ecosystem
 

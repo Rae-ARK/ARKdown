@@ -104,3 +104,16 @@ unchanged. Only the thin glue above it gets rewritten per platform.
   or "written against documented APIs, not yet run" — deliberately, so
   the first thing to check on a real machine is obvious rather than
   buried.
+
+## Update: real CI has since run
+
+Point 4 above ("written against documented patterns but never
+executed") no longer fully holds — `ci.yml`'s fmt/clippy/check have
+since run green on GitHub's real runners (current stable Rust, not this
+sandbox's apt-pinned 1.75), and `build.yml` has produced a real debug
+Android APK. That APK installed and crashed on launch, with the app
+label also showing wrong — both still open, tracked in
+[`../proposal/README.md`](../proposal/README.md#open-questions) rather
+than here, since "what's still unverified" belongs in this file but
+"what's actively broken and being chased" belongs in the proposal
+lifecycle stage instead.

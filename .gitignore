@@ -33,5 +33,13 @@ npm-debug.log*
 keystore.properties
 .env
 
+# Debug keystores are the one exception: per Android's own convention
+# they're not secret (fixed well-known password/alias, "android"/
+# "androiddebugkey") and committing one on purpose is what lets CI and
+# every local dev machine sign debug builds with the same key, so one
+# debug build can install over another instead of
+# INSTALL_FAILED_UPDATE_INCOMPATIBLE. See docs/arkdown/implementation/ci-cd.md.
+!.github/keystores/debug.keystore
+
 # miscellaneous 
 *.patch

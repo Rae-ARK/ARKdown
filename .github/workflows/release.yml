@@ -10,6 +10,15 @@ on:
         description: "Release tag (e.g. v0.1.0)"
         required: true
 
+# contents: write is what tauri-action/softprops/action-gh-release need to
+# create the draft release and attach files; actions: read is only for
+# the "Fetch job log" steps below (same pattern as build.yml). Declaring
+# this block at all replaces the token's default permissions, so both
+# have to be listed explicitly or release creation stops working.
+permissions:
+  contents: write
+  actions: read
+
 jobs:
   desktop-release:
     strategy:
@@ -64,6 +73,41 @@ jobs:
           releaseName: "ARKdown ${{ inputs.tag }}"
           releaseDraft: true
           args: ${{ matrix.args }}
+
+      # Same rationale and retry-against-API-lag as build.yml's debug
+      # jobs: only fetched/uploaded on failure, since a successful
+      # release build's log doesn't need to hang around next to the
+      # actual installers.
+      - name: Fetch job log
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          job_name="desktop-release (${{ matrix.platform }}, ${{ matrix.args }})"
+          job_id=""
+          for attempt in 1 2 3 4 5; do
+            job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+              --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+            [ -n "$job_id" ] && break
+            sleep 3
+          done
+          log_file="arkdown-release-${{ matrix.platform }}.log"
+          if [ -n "$job_id" ]; then
+            gh run view "${{ github.run_id }}" --job "$job_id" --log > "$log_file" 2>&1 || \
+              echo "Failed to fetch log for job id $job_id" >> "$log_file"
+          else
+            echo "Could not resolve job id for '$job_name' after retries" > "$log_file"
+          fi
+          echo "LOG_FILE=$log_file" >> "$GITHUB_ENV"
+
+      - name: Upload job log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arkdown-release-${{ matrix.platform }}-log
+          path: ${{ env.LOG_FILE }}
+          retention-days: 14
 
   android-release:
     runs-on: ubuntu-latest
@@ -142,3 +186,32 @@ jobs:
           tag_name: ${{ inputs.tag }}
           draft: true
           files: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+
+      - name: Fetch job log
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          job_name="android-release"
+          job_id=""
+          for attempt in 1 2 3 4 5; do
+            job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+              --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+            [ -n "$job_id" ] && break
+            sleep 3
+          done
+          if [ -n "$job_id" ]; then
+            gh run view "${{ github.run_id }}" --job "$job_id" --log > android-release.log 2>&1 || \
+              echo "Failed to fetch log for job id $job_id" >> android-release.log
+          else
+            echo "Could not resolve job id for '$job_name' after retries" > android-release.log
+          fi
+
+      - name: Upload job log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arkdown-android-release-log
+          path: android-release.log
+          retention-days: 14

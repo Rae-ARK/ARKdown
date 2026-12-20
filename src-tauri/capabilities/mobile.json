@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile",
+  "description": "Android/iOS-only capabilities for ARKdown's main window. Split out of default.json (whose $schema is desktop-schema.json) because android-fs:default doesn't exist in the desktop permission set at all — granting it there would fail schema validation, and granting nothing here is exactly why the android_fs() calls in commands.rs were being denied at runtime on Android.",
+  "windows": ["main"],
+  "platforms": ["android", "iOS"],
+  "permissions": [
+    "android-fs:default"
+  ]
+}
