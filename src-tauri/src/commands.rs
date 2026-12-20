@@ -16,7 +16,8 @@ pub fn render_markdown(
     options: Option<RenderOptions>,
 ) -> Result<RenderResponse, String> {
     let opts = options.unwrap_or_default();
-    ffi::render_markdown(&source, opts).map(|(html, elapsed_ms)| RenderResponse { html, elapsed_ms })
+    ffi::render_markdown(&source, opts)
+        .map(|(html, elapsed_ms)| RenderResponse { html, elapsed_ms })
 }
 
 #[derive(Serialize)]
@@ -44,10 +45,7 @@ pub fn get_platform_info() -> PlatformInfo {
 /// Kotlin. See docs/arkdown/foundational/architecture.md.
 #[cfg(target_os = "android")]
 #[tauri::command]
-pub async fn read_opened_document(
-    app: tauri::AppHandle,
-    uri: String,
-) -> Result<String, String> {
+pub async fn read_opened_document(app: tauri::AppHandle, uri: String) -> Result<String, String> {
     use tauri_plugin_android_fs::AndroidFsExt;
     let api = app.android_fs();
     api.read_text(&uri).map_err(|e| e.to_string())
