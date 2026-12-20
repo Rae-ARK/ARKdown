@@ -32,3 +32,6 @@ npm-debug.log*
 *.keystore
 keystore.properties
 .env
+
+# miscellaneous 
+*.patch
