@@ -40,6 +40,24 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
+      # mold only replaces /usr/bin/ld on the Linux leg of this matrix — it
+      # has no Windows (MSVC/PE) or prebuilt macOS support in this action,
+      # so it would just be a silent no-op (or worse, a missing-binary
+      # failure) on the other two platforms.
+      - name: Install mold (Linux linker)
+        if: matrix.platform == 'ubuntu-latest'
+        uses: rui314/setup-mold@v1
+
+      # sccache works on all three OSes and is keyed independently of
+      # Swatinem/rust-cache below, so it still pays off on a Cargo.lock
+      # bump that invalidates the rust-cache key.
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+      - shell: bash
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -113,6 +131,15 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install mold (host-target linker)
+        uses: rui314/setup-mold@v1
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+      - run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
 
       - uses: Swatinem/rust-cache@v2
         with:

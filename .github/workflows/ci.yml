@@ -46,6 +46,25 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # Installs mold and makes it the system default linker (replaces
+      # /usr/bin/ld), so every host-target link in this job — rustc's own
+      # output, proc-macro crates, build scripts — goes through it instead
+      # of bfd/gold. Linux-only (mold has no Windows/MSVC-format support),
+      # which is why this step isn't in the android-debug matrix's
+      # non-Linux legs either.
+      - uses: rui314/setup-mold@v1
+
+      # Caches sccache's per-translation-unit object-code cache (not the
+      # same thing as Swatinem/rust-cache below, which caches target/ and
+      # the registry wholesale): this survives a Cargo.lock bump that
+      # Swatinem's cache key would treat as a miss, as long as the
+      # individual crate+flags+compiler combination was built before.
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+      - run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
@@ -54,7 +73,7 @@ jobs:
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 
       - name: Clippy
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
 
       - name: Check (desktop target)
-        run: cargo check --manifest-path src-tauri/Cargo.toml
+        run: cargo check --manifest-path src-tauri/Cargo.toml --locked

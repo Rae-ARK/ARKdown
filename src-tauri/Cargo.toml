@@ -39,13 +39,31 @@ serde_json = "1"
 # see docs/arkdown/foundational/architecture.md for why this replaces
 # ARKster's hand-written Kotlin DocumentFile/ContentResolver code instead
 # of porting it line-for-line.
-tauri-plugin-android-fs = "31"
+#
+# Pinned exactly (not "31"): this crate has broken its public API within
+# a single major version before (FileUri -> FsUri, with the deprecated
+# alias dropped from the crate root as of 31.0.1 — see
+# https://github.com/aiueo13/tauri-plugin-android-fs), so a caret range
+# can silently pick up another rename on the next `cargo update`. Bump
+# deliberately and re-check src/commands.rs's `use` against docs.rs when
+# you do.
+tauri-plugin-android-fs = "=31.0.1"
 
 [features]
 # Flip on to compile core.cpp with sanitizers for local fuzzing/debugging;
 # never enabled in release builds (see core/CMakeLists.txt for the
 # equivalent standalone flags).
 core-debug = []
+
+[profile.dev]
+# Default `debug = true` (level 2: full DWARF, incl. variable/type info
+# for every generic instantiation) makes rustc do substantially more
+# codegen work per crate than the backtrace-and-breakpoint-location info
+# this project's CI debug builds (and `cargo tauri android build --debug`)
+# actually need. Line-tables-only keeps file/line attribution for panics
+# and backtraces; it drops the per-variable/per-type debug info a
+# source-level debugger would want, which nothing in CI uses.
+debug = "line-tables-only"
 
 [profile.release]
 # A markdown reader has no business carrying a multi-megabyte release

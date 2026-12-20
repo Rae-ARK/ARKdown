@@ -1,7 +1,14 @@
 # Rust / Tauri
 /src-tauri/target/
 /src-tauri/gen/
-Cargo.lock
+# NOTE: Cargo.lock is intentionally tracked, not ignored. arkdown is a
+# binary application (Tauri desktop + Android APK), not a published
+# library, so per Cargo's own guidance the lockfile should be committed:
+# it pins the whole resolved ~400-crate graph, not just direct deps, so
+# a transitive patch release (e.g. tauri-plugin-android-fs 31.0.1, which
+# broke this build) can't silently change what gets compiled between one
+# CI run and the next. Run `cargo build --manifest-path src-tauri/Cargo.toml`
+# once locally/in CI and commit the Cargo.lock it produces.
 
 # C++ core
 /core/build/
