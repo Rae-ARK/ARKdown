@@ -27,7 +27,10 @@ fn main() {
     build.compile("arkdown_core");
 
     println!("cargo:rerun-if-changed={}", core_dir.join("src").display());
-    println!("cargo:rerun-if-changed={}", core_dir.join("include").display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        core_dir.join("include").display()
+    );
 
     tauri_build::build();
 }
