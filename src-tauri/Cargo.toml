@@ -1,0 +1,49 @@
+[package]
+name = "arkdown"
+version = "0.1.0"
+description = "ARKdown — a native Markdown reader, C++ core behind a Tauri v2 shell"
+authors = ["you"]
+edition = "2021"
+rust-version = "1.77"
+
+# Tauri's own crate-type juggling: cdylib for the mobile (Android/iOS)
+# host to load as a shared library, staticlib kept available for an
+# eventual from-scratch native port that links the glue directly, lib
+# for `cargo test` on this crate itself without pulling in a full GUI
+# runtime.
+[lib]
+name = "arkdown_lib"
+crate-type = ["staticlib", "cdylib", "lib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+cc = "1"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-os = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Community plugin for SAF-style persisted content:// access on Android —
+# see docs/arkdown/foundational/architecture.md for why this replaces
+# ARKster's hand-written Kotlin DocumentFile/ContentResolver code instead
+# of porting it line-for-line.
+tauri-plugin-android-fs = "31"
+
+[features]
+# Flip on to compile core.cpp with sanitizers for local fuzzing/debugging;
+# never enabled in release builds (see core/CMakeLists.txt for the
+# equivalent standalone flags).
+core-debug = []
+
+[profile.release]
+# A markdown reader has no business carrying a multi-megabyte release
+# binary or paying for debug-info bloat on a phone, and this is the one
+# lossless lever (no inlining/opt-level change) that shrinks both.
+strip = true
+lto = true
+codegen-units = 1

@@ -1,0 +1,65 @@
+/* "10-foot" UI, in the YouTube/living-room-app sense: everything sized
+ * and contrasted for reading from across a room with a keyboard/remote/
+ * d-pad, not a mouse six inches from the screen. Three concrete
+ * consequences, not just "make it bigger":
+ *   1. A content column capped well below viewport width, because an
+ *      85-character line at 10x the normal font size is still an
+ *      85-character line — unreadable at a glance from a couch.
+ *   2. Focus state is the primary input signal (no hover affordance
+ *      matters if there's no mouse), so it has to be impossible to miss.
+ *   3. Generous vertical rhythm — a d-pad/keyboard user scans in bigger
+ *      jumps than a mouse user scrolling a wheel one notch at a time.
+ */
+
+:root {
+  --tenfoot-content-max-width: 920px;
+  --tenfoot-focus-scale: 1.04;
+}
+
+.app-bar {
+  height: 72px;
+  padding: 0 var(--ark-space-5);
+  background: var(--ark-surface-variant);
+  color: var(--ark-on-surface);
+  border-bottom: 1px solid var(--ark-outline);
+}
+
+.app-bar__action {
+  width: 56px;
+  height: 56px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: var(--ark-radius);
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.app-bar__action:hover { background: var(--ark-outline); }
+.app-bar__action:focus-visible {
+  transform: scale(var(--tenfoot-focus-scale));
+  outline: 4px solid var(--ark-focus-ring);
+  outline-offset: 3px;
+}
+
+.app-bar__title { font-size: 28px; font-weight: 600; }
+
+.doc-container {
+  max-width: var(--tenfoot-content-max-width);
+  margin: 0 auto;
+  padding: var(--ark-space-5);
+  font-size: 20px;
+  line-height: 1.65;
+}
+
+.doc-container h1 { font-size: 44px; margin: var(--ark-space-5) 0 var(--ark-space-3); }
+.doc-container h2 { font-size: 34px; margin: var(--ark-space-5) 0 var(--ark-space-3); }
+.doc-container h3 { font-size: 27px; margin: var(--ark-space-4) 0 var(--ark-space-2); }
+.doc-container p, .doc-container li { font-size: 20px; }
+
+.doc-container a:focus-visible,
+.app-bar__action:focus-visible {
+  outline: 4px solid var(--ark-focus-ring);
+  outline-offset: 3px;
+}
+
+.empty-state { font-size: 22px; text-align: center; margin-top: var(--ark-space-5); }

@@ -1,0 +1,63 @@
+/* Material Design 2 (not MD3/Material You) — deliberately: MD2's fixed
+ * 4dp elevation shadow scale and static type ramp render predictably in
+ * a plain WebView with no system theming engine behind it, where MD3's
+ * dynamic-color-from-wallpaper model has nothing to source from. See
+ * docs/arkdown/foundational/ui-design.md for the full rationale. */
+
+:root {
+  --md-elevation-2: 0 2px 2px 0 rgba(0,0,0,0.14), 0 3px 1px -2px rgba(0,0,0,0.12), 0 1px 5px 0 rgba(0,0,0,0.20);
+  --md-elevation-4: 0 4px 5px 0 rgba(0,0,0,0.14), 0 1px 10px 0 rgba(0,0,0,0.12), 0 2px 4px -1px rgba(0,0,0,0.20);
+  --md-appbar-height: 56px; /* MD2 spec: 56dp mobile app bar */
+  --md-touch-target: 48px;  /* MD2 spec: minimum touch target */
+}
+
+.app-bar {
+  display: flex;
+  align-items: center;
+  height: var(--md-appbar-height);
+  padding: 0 var(--ark-space-2);
+  background: var(--ark-primary);
+  color: var(--ark-on-primary);
+  box-shadow: var(--md-elevation-4);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-bar__action {
+  width: var(--md-touch-target);
+  height: var(--md-touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.app-bar__action:hover { background: rgba(255,255,255,0.12); }
+.app-bar__action:active { background: rgba(255,255,255,0.20); }
+
+.app-bar__title {
+  margin: 0 var(--ark-space-2);
+  /* MD2 type scale: "Title", 20sp medium */
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.0075em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* MD2 type scale applied to rendered Markdown headings/body */
+.doc-container h1 { font-size: 34px; font-weight: 400; margin: var(--ark-space-4) 0 var(--ark-space-2); }
+.doc-container h2 { font-size: 24px; font-weight: 400; margin: var(--ark-space-4) 0 var(--ark-space-2); }
+.doc-container h3 { font-size: 20px; font-weight: 500; margin: var(--ark-space-3) 0 var(--ark-space-2); }
+.doc-container h4,
+.doc-container h5,
+.doc-container h6 { font-size: 16px; font-weight: 500; margin: var(--ark-space-3) 0 var(--ark-space-1); }
+.doc-container p, .doc-container li { font-size: 16px; line-height: 1.5; }
+
+.doc-container { max-width: 100%; }

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ARKdown</title>
+  <link rel="stylesheet" href="styles/theme.css" />
+  <link rel="stylesheet" id="platform-stylesheet" href="styles/material.css" />
+</head>
+<body>
+  <div id="app" data-platform="unknown">
+    <header class="app-bar">
+      <button id="open-btn" class="app-bar__action" aria-label="Open Markdown file">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path fill="currentColor" d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/>
+        </svg>
+      </button>
+      <h1 class="app-bar__title" id="doc-title">ARKdown</h1>
+    </header>
+
+    <main id="doc-container" class="doc-container" tabindex="-1">
+      <p class="empty-state">Open a Markdown file, or set ARKdown as your default .md viewer and tap one from your files app.</p>
+    </main>
+
+    <input type="file" id="file-input" accept=".md,.markdown,.mkd,text/markdown" hidden />
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

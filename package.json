@@ -1,0 +1,17 @@
+{
+  "name": "arkdown",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ARKdown — native Markdown reader, C++ core behind a Tauri v2 shell",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,93 @@
+/* Shared tokens. Platform-specific stylesheets (material.css, tenfoot.css)
+ * override the *values*, never the *names* — main.js never needs to know
+ * which stylesheet is active to style anything itself. */
+:root {
+  color-scheme: light dark;
+
+  --ark-surface: #ffffff;
+  --ark-on-surface: #1a1a1a;
+  --ark-surface-variant: #f2f2f5;
+  --ark-primary: #4b6bfb;
+  --ark-on-primary: #ffffff;
+  --ark-outline: #d8d8e0;
+  --ark-code-bg: #f2f2f5;
+  --ark-link: #2451d6;
+  --ark-focus-ring: #4b6bfb;
+
+  --ark-space-1: 4px;
+  --ark-space-2: 8px;
+  --ark-space-3: 16px;
+  --ark-space-4: 24px;
+  --ark-space-5: 40px;
+
+  --ark-radius: 12px;
+  --ark-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ark-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ark-surface: #121214;
+    --ark-on-surface: #ededf0;
+    --ark-surface-variant: #1c1c20;
+    --ark-outline: #35353c;
+    --ark-code-bg: #1c1c20;
+    --ark-link: #8fb3ff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--ark-surface);
+  color: var(--ark-on-surface);
+  font-family: var(--ark-font-sans);
+}
+
+#app { display: flex; flex-direction: column; height: 100%; }
+
+.doc-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--ark-space-4);
+}
+
+.doc-container pre {
+  background: var(--ark-code-bg);
+  padding: var(--ark-space-3);
+  border-radius: var(--ark-radius);
+  overflow-x: auto;
+}
+
+.doc-container code { font-family: var(--ark-font-mono); }
+
+.doc-container a { color: var(--ark-link); }
+
+.doc-container table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: var(--ark-space-3) 0;
+}
+.doc-container th, .doc-container td {
+  border: 1px solid var(--ark-outline);
+  padding: var(--ark-space-2);
+  text-align: left;
+}
+
+.doc-container blockquote {
+  border-left: 4px solid var(--ark-outline);
+  margin: var(--ark-space-3) 0;
+  padding: 0 var(--ark-space-3);
+  color: color-mix(in srgb, var(--ark-on-surface) 70%, transparent);
+}
+
+.empty-state {
+  color: color-mix(in srgb, var(--ark-on-surface) 55%, transparent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ark-focus-ring);
+  outline-offset: 2px;
+}
