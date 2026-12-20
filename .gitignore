@@ -1,0 +1,27 @@
+# Rust / Tauri
+/src-tauri/target/
+/src-tauri/gen/
+Cargo.lock
+
+# C++ core
+/core/build/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Tauri mobile generated artifacts
+*.apk
+*.aab
+*.ipa
+
+# Editor/OS cruft
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local env/secrets
+*.keystore
+keystore.properties
+.env

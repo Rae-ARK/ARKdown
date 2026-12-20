@@ -1,0 +1,121 @@
+name: Debug Builds
+
+# Runs on every push to main/develop — not on every PR, to keep PR
+# feedback (ci.yml) fast; a full Tauri desktop + Android build takes
+# considerably longer than the lint/unit-test pass above.
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch: {}
+
+jobs:
+  desktop-debug:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-latest
+            artifact-name: arkdown-linux-debug
+          - platform: windows-latest
+            artifact-name: arkdown-windows-debug
+          - platform: macos-latest
+            artifact-name: arkdown-macos-debug
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install frontend deps
+        run: npm ci
+
+      # tauri-action builds whatever bundle targets the platform supports
+      # (AppImage/deb on Linux, msi/nsis on Windows, dmg/app on macOS);
+      # `includeDebug: true` keeps this a debug build, matching ARKster's
+      # debug.keystore-signed `assembleDebug` job for the Android side.
+      - name: Build (debug)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          includeDebug: true
+          args: --debug
+
+      - name: Upload desktop debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: |
+            src-tauri/target/debug/bundle/**
+          retention-days: 14
+
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager --install "ndk;27.0.12077973"
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install frontend deps
+        run: npm ci
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Initialize Android project (gen/android is not committed)
+        run: cargo tauri android init
+        env:
+          NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
+
+      - name: Build debug APK
+        run: cargo tauri android build --debug --apk
+        env:
+          NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: arkdown-android-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          retention-days: 14

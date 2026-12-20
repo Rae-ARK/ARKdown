@@ -1,0 +1,144 @@
+name: Release
+
+# Manual only, same philosophy as ARKster's release.yml: a release is a
+# deliberate act (pick the tag/ref from the Actions tab), not something
+# that fires on every push to main.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+
+jobs:
+  desktop-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-latest
+            args: ""
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install frontend deps
+        run: npm ci
+
+      - name: Build and publish
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Desktop code signing (optional): set these secrets in repo
+          # settings to produce signed installers instead of unsigned
+          # ones. Unset is fine — tauri-action falls back to unsigned.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ inputs.tag }}
+          releaseName: "ARKdown ${{ inputs.tag }}"
+          releaseDraft: true
+          args: ${{ matrix.args }}
+
+  android-release:
+    runs-on: ubuntu-latest
+    # Same presence-check pattern ARKster's release.yml uses for its
+    # keystore secret: a step's `if:` can't read `secrets` directly, so
+    # the check is computed once into job-level `env` and read back as
+    # `env.HAS_RELEASE_KEYSTORE`.
+    env:
+      HAS_RELEASE_KEYSTORE: ${{ secrets.ARKDOWN_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager --install "ndk;27.0.12077973"
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install frontend deps
+        run: npm ci
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Initialize Android project
+        run: cargo tauri android init
+        env:
+          NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
+
+      - name: Decode signing keystore
+        if: env.HAS_RELEASE_KEYSTORE == 'true'
+        run: |
+          echo "${{ secrets.ARKDOWN_KEYSTORE_BASE64 }}" | base64 -d > src-tauri/gen/android/arkdown-release.keystore
+          cat > src-tauri/gen/android/keystore.properties << EOF
+          storeFile=arkdown-release.keystore
+          storePassword=${{ secrets.ARKDOWN_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ARKDOWN_KEY_ALIAS }}
+          keyPassword=${{ secrets.ARKDOWN_KEY_PASSWORD }}
+          EOF
+
+      - name: Build release APK (signed)
+        if: env.HAS_RELEASE_KEYSTORE == 'true'
+        run: cargo tauri android build --apk
+        env:
+          NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
+
+      - name: Build release APK (unsigned — no keystore secret configured)
+        if: env.HAS_RELEASE_KEYSTORE != 'true'
+        run: cargo tauri android build --apk
+        env:
+          NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          draft: true
+          files: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
