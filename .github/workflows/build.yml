@@ -87,7 +87,14 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK + NDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          # v3's default `tools platform-tools` fails outright because
+          # Google no longer serves the legacy 'tools' package
+          # ("Failed to find package 'tools'"). We only ever need
+          # platform-tools (adb) here — the NDK itself is installed
+          # explicitly below via sdkmanager.
+          packages: "platform-tools"
 
       - name: Install Android NDK
         run: sdkmanager --install "ndk;27.0.12077973"

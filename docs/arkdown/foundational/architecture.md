@@ -54,9 +54,18 @@ block: an Android `<intent-filter>` in the generated manifest, a macOS
 `CFBundleDocumentTypes` entry, a Windows registry association — so this
 repo does not hand-write any of those three independently.
 
-At runtime, an open (cold-start or while already running) arrives as
-`RunEvent::Opened { urls }` in `lib.rs`, which re-emits it to the
-frontend as an `arkdown://opened` event carrying the URL.
+At runtime, on macOS/iOS/Android, an open (cold-start or while already
+running) arrives as `RunEvent::Opened { urls }` in `lib.rs`, which
+re-emits it to the frontend as an `arkdown://opened` event carrying the
+URL (converted to a plain filesystem path for `file://` URLs, since
+that's what the desktop arm of `read_opened_document` reads — the
+`content://` URIs Android hands us are left as-is instead). Windows
+never fires `RunEvent::Opened` at all; its registry association just
+launches a fresh process with the file path as a plain argv entry, so
+`lib.rs` picks that up in a `Builder::setup` hook, gated to extensions
+matching `bundle.fileAssociations`, and emits the same
+`arkdown://opened` event — cold start only, since no single-instance
+plugin is wired up to forward argv into an already-running instance.
 
 **Mapping from ARKster's SAF implementation, conceptually, not
 literally:** ARKster's Kotlin code (`DocumentFile`, `ContentResolver`,

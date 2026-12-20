@@ -20,7 +20,14 @@ tauri-build = { version = "2", features = [] }
 cc = "1"
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# >=2.11 specifically: that's the release that taught `RunEvent::Opened`
+# to fire on Android (previously macOS/iOS only — see
+# https://github.com/tauri-apps/tauri/pull/14486). A bare "2" is
+# satisfied by older 2.x releases too, and if one of those ever gets
+# resolved (e.g. a stale/cached lockfile), lib.rs's
+# `#[cfg(target_os = "android")]` arm on that match stops compiling
+# with "no variant named `Opened` found for enum `RunEvent`".
+tauri = { version = "2.11", features = [] }
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-os = "2"

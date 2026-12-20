@@ -37,8 +37,10 @@ pub fn get_platform_info() -> PlatformInfo {
 }
 
 /// Opens a document the OS handed us via a file-association launch
-/// (see `lib.rs`'s `RunEvent::Opened` handler) and returns its text
-/// content. On Android this reads through a persisted `content://`
+/// (see `lib.rs`'s `RunEvent::Opened` handler on macOS/iOS/Android, or
+/// its Windows `setup` argv check — Windows never fires
+/// `RunEvent::Opened`) and returns its text content. On Android this
+/// reads through a persisted `content://`
 /// grant via tauri-plugin-android-fs — the conceptual equivalent of
 /// ARKster's `DocumentFile`/`ContentResolver` + `takePersistableUriPermission`
 /// flow, just reached through Tauri's plugin layer instead of hand-written
