@@ -1,18 +1,61 @@
 /* Shared tokens. Platform-specific stylesheets (material.css, tenfoot.css)
  * override the *values*, never the *names* — main.js never needs to know
- * which stylesheet is active to style anything itself. */
+ * which stylesheet is active to style anything itself.
+ *
+ * Palette, type ramp and per-element rules below are ported from
+ * claude-style-markdown-preview (github.com/ibank/claude-style-markdown-preview,
+ * MIT) — its `styles/claude.css`. That project targets VS Code's markdown
+ * preview webview (classes like `body.vscode-dark`, `.md-anchor`, `.md-code`
+ * are injected by its own enhance.js into VS Code's DOM), so it cannot be
+ * dropped in verbatim: ARKdown's C++ core renders plain Markdown into
+ * `.doc-container` with no such hooks. Every rule here is the same design
+ * system (colors, fonts, spacing, radii) re-targeted at ARKdown's own
+ * markup — visually the same, structurally necessarily different. */
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap');
+
+/* Pretendard Variable — bundled locally (offline-safe), same as upstream.
+ * Source: https://github.com/orioncactus/pretendard (OFL 1.1) v1.3.9. */
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('../fonts/PretendardVariable.woff2') format('woff2-variations'),
+       url('../fonts/PretendardVariable.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light dark;
 
-  --ark-surface: #ffffff;
-  --ark-on-surface: #1a1a1a;
-  --ark-surface-variant: #f2f2f5;
-  --ark-primary: #4b6bfb;
+  --ark-font-sans:  "Source Sans 3", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --ark-font-serif: "Source Serif 4", "Source Serif Pro", "Pretendard Variable", Pretendard, Georgia, "Times New Roman", "Apple SD Gothic Neo", serif;
+  --ark-font-mono:  "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Courier New", monospace;
+
+  /* Light palette (default) — values from claude.css's vscode-light theme */
+  --ark-surface: #faf9f7;
+  --ark-surface-elevated: #f4f1ec;
+  --ark-surface-variant: #f3eee5;
+  --ark-on-surface: #2a2a2a;
+  --ark-on-surface-dim: #6b6660;
+  --ark-heading: #1a1612;
+  --ark-outline: #d8d4cc;
+  --ark-outline-soft: #e6e1d8;
+  --ark-hover: rgba(0, 0, 0, 0.035);
+
+  --ark-primary: #b85a35;
+  --ark-primary-soft: #d97757;
+  --ark-primary-bg: rgba(184, 90, 53, 0.10);
   --ark-on-primary: #ffffff;
-  --ark-outline: #d8d8e0;
-  --ark-code-bg: #f2f2f5;
-  --ark-link: #2451d6;
-  --ark-focus-ring: #4b6bfb;
+  --ark-link: #b85a35;
+  --ark-link-underline: rgba(184, 90, 53, 0.32);
+
+  --ark-code-bg: #efeadf;
+  --ark-code-chrome-bg: rgba(0, 0, 0, 0.03);
+  --ark-inline-code-bg: rgba(184, 90, 53, 0.10);
+  --ark-inline-code-fg: #b85a35;
+  --ark-quote-bg: rgba(184, 90, 53, 0.06);
+  --ark-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 
   --ark-space-1: 4px;
   --ark-space-2: 8px;
@@ -20,19 +63,35 @@
   --ark-space-4: 24px;
   --ark-space-5: 40px;
 
-  --ark-radius: 12px;
-  --ark-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --ark-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --ark-radius: 10px;
+  --ark-focus-ring: #b85a35;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ark-surface: #121214;
-    --ark-on-surface: #ededf0;
-    --ark-surface-variant: #1c1c20;
-    --ark-outline: #35353c;
-    --ark-code-bg: #1c1c20;
-    --ark-link: #8fb3ff;
+    /* Dark palette — values from claude.css's vscode-dark theme */
+    --ark-surface: #1a1a1a;
+    --ark-surface-elevated: #1f1e1c;
+    --ark-surface-variant: #1e1d1b;
+    --ark-on-surface: #e8e6e3;
+    --ark-on-surface-dim: #a8a29e;
+    --ark-heading: #f4f1ec;
+    --ark-outline: #2e2c28;
+    --ark-outline-soft: #232220;
+    --ark-hover: rgba(255, 255, 255, 0.04);
+
+    --ark-primary: #d97757;
+    --ark-primary-soft: #e8a87c;
+    --ark-primary-bg: rgba(217, 119, 87, 0.12);
+    --ark-link: #e8a87c;
+    --ark-link-underline: rgba(232, 168, 124, 0.3);
+
+    --ark-code-bg: #131210;
+    --ark-code-chrome-bg: rgba(255, 255, 255, 0.018);
+    --ark-inline-code-bg: rgba(217, 119, 87, 0.14);
+    --ark-inline-code-fg: #e8a87c;
+    --ark-quote-bg: rgba(217, 119, 87, 0.06);
+    --ark-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -44,6 +103,8 @@ html, body {
   background: var(--ark-surface);
   color: var(--ark-on-surface);
   font-family: var(--ark-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 #app { display: flex; flex-direction: column; height: 100%; }
@@ -52,39 +113,153 @@ html, body {
   flex: 1;
   overflow-y: auto;
   padding: var(--ark-space-4);
+  line-height: 1.65;
 }
+
+/* Headings — serif, matching claude.css */
+.doc-container h1,
+.doc-container h2,
+.doc-container h3,
+.doc-container h4,
+.doc-container h5,
+.doc-container h6 {
+  font-family: var(--ark-font-serif);
+  color: var(--ark-heading);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+.doc-container h1 { padding-bottom: 0.45em; border-bottom: 1px solid var(--ark-outline-soft); }
+.doc-container h2 { padding-bottom: 0.35em; border-bottom: 1px solid var(--ark-outline-soft); }
+.doc-container h5,
+.doc-container h6 {
+  color: var(--ark-on-surface-dim);
+  font-family: var(--ark-font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.doc-container p { margin: 0.9em 0; }
+
+.doc-container a {
+  color: var(--ark-link);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ark-link-underline);
+  transition: border-color 0.15s, color 0.15s;
+}
+.doc-container a:hover { border-bottom-color: var(--ark-link); }
+.doc-container a:has(> img:only-child) { border-bottom: none; }
+
+.doc-container strong { color: var(--ark-heading); font-weight: 600; }
+.doc-container em { font-style: italic; }
+.doc-container del { color: var(--ark-on-surface-dim); }
+
+.doc-container code {
+  font-family: var(--ark-font-mono);
+  font-size: 0.88em;
+  background: var(--ark-inline-code-bg);
+  color: var(--ark-inline-code-fg);
+  padding: 0.12em 0.45em;
+  border-radius: 4px;
+  font-weight: 500;
+  white-space: break-spaces;
+}
+
+.doc-container kbd {
+  font-family: var(--ark-font-mono);
+  font-size: 0.82em;
+  background: var(--ark-surface-variant);
+  color: var(--ark-on-surface);
+  border: 1px solid var(--ark-outline);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-weight: 500;
+}
+
+::selection { background: var(--ark-primary-bg); color: inherit; }
+
+.doc-container hr {
+  border: none;
+  border-top: 1px solid var(--ark-outline);
+  margin: 2.4em 0;
+}
+
+.doc-container ul,
+.doc-container ol { padding-left: 1.6em; margin: 0.9em 0; }
+.doc-container li { margin: 0.35em 0; }
+.doc-container li > p { margin: 0.4em 0; }
+.doc-container ul li::marker { color: var(--ark-primary); }
+.doc-container ol li::marker { color: var(--ark-primary); font-weight: 600; font-family: var(--ark-font-mono); }
+.doc-container li input[type="checkbox"] { margin-right: 6px; accent-color: var(--ark-primary); transform: translateY(1px); }
 
 .doc-container pre {
+  margin: 1.2em 0;
+  padding: 16px 20px;
   background: var(--ark-code-bg);
-  padding: var(--ark-space-3);
+  border: 1px solid var(--ark-outline);
   border-radius: var(--ark-radius);
   overflow-x: auto;
+  line-height: 1.6;
+  font-size: 0.92em;
+  box-shadow: var(--ark-shadow);
 }
-
-.doc-container code { font-family: var(--ark-font-mono); }
-
-.doc-container a { color: var(--ark-link); }
-
-.doc-container table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: var(--ark-space-3) 0;
-}
-.doc-container th, .doc-container td {
-  border: 1px solid var(--ark-outline);
-  padding: var(--ark-space-2);
-  text-align: left;
+.doc-container pre > code {
+  background: transparent;
+  color: var(--ark-on-surface);
+  padding: 0;
+  border-radius: 0;
+  font-size: 1em;
+  font-weight: normal;
+  white-space: pre;
+  font-family: var(--ark-font-mono);
 }
 
 .doc-container blockquote {
-  border-left: 4px solid var(--ark-outline);
-  margin: var(--ark-space-3) 0;
-  padding: 0 var(--ark-space-3);
-  color: color-mix(in srgb, var(--ark-on-surface) 70%, transparent);
+  margin: 1.6em 0;
+  padding: 16px 22px 16px 24px;
+  border-left: 3px solid var(--ark-primary);
+  background: var(--ark-quote-bg);
+  border-radius: 0 8px 8px 0;
+  color: var(--ark-on-surface);
 }
+.doc-container blockquote p { margin: 0.4em 0; }
+.doc-container blockquote p:first-child { margin-top: 0; }
+.doc-container blockquote p:last-child  { margin-bottom: 0; }
+
+.doc-container table {
+  border-collapse: collapse;
+  margin: 1.4em 0;
+  width: 100%;
+  font-size: 0.95em;
+  border: 1px solid var(--ark-outline);
+  border-radius: var(--ark-radius);
+  overflow: hidden;
+  background: var(--ark-surface-variant);
+}
+.doc-container thead { background: var(--ark-code-chrome-bg); }
+.doc-container th, .doc-container td {
+  padding: 10px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ark-outline-soft);
+  border-right: 1px solid var(--ark-outline-soft);
+}
+.doc-container th:last-child, .doc-container td:last-child { border-right: none; }
+.doc-container tr:last-child td { border-bottom: none; }
+.doc-container th {
+  background: var(--ark-code-chrome-bg);
+  font-weight: 600;
+  font-size: 0.86em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ark-on-surface-dim);
+}
+.doc-container tbody tr:hover td { background: var(--ark-hover); }
+
+.doc-container img { max-width: 100%; border-radius: 4px; }
 
 .empty-state {
-  color: color-mix(in srgb, var(--ark-on-surface) 55%, transparent);
+  color: var(--ark-on-surface-dim);
 }
 
 :focus-visible {
