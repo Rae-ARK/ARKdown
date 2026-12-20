@@ -69,7 +69,7 @@ jobs:
           includeDebug: true
 
       - name: Upload desktop debug artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact-name }}
           path: |
@@ -98,7 +98,7 @@ jobs:
 
       - name: Upload job log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact-name }}-log
           path: ${{ matrix.artifact-name }}.log
@@ -159,7 +159,7 @@ jobs:
           NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: arkdown-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
@@ -185,7 +185,7 @@ jobs:
 
       - name: Upload job log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: arkdown-android-debug-log
           path: android-debug.log
