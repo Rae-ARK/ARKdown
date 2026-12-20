@@ -48,9 +48,10 @@ pub fn get_platform_info() -> PlatformInfo {
 #[cfg(target_os = "android")]
 #[tauri::command]
 pub async fn read_opened_document(app: tauri::AppHandle, uri: String) -> Result<String, String> {
-    use tauri_plugin_android_fs::AndroidFsExt;
+    use tauri_plugin_android_fs::{AndroidFsExt, FileUri};
     let api = app.android_fs();
-    api.read_text(&uri).map_err(|e| e.to_string())
+    let file_uri = FileUri::from_uri(uri);
+    api.read_to_string(&file_uri).map_err(|e| e.to_string())
 }
 
 /// Desktop equivalent: a plain filesystem path, read via

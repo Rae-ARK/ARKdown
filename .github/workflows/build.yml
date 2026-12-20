@@ -8,6 +8,12 @@ on:
     branches: [main, develop]
   workflow_dispatch: {}
 
+# Needed so each job's final step below can pull its own full log via the
+# GitHub API/CLI and attach it as a downloadable artifact.
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   desktop-debug:
     strategy:
@@ -50,13 +56,17 @@ jobs:
       # (AppImage/deb on Linux, msi/nsis on Windows, dmg/app on macOS);
       # `includeDebug: true` keeps this a debug build, matching ARKster's
       # debug.keystore-signed `assembleDebug` job for the Android side.
+      #
+      # NOTE: `includeDebug: true` already appends `--debug` to the
+      # underlying `tauri build` invocation. Don't also pass `--debug`
+      # via `args` — tauri-action errors with "the argument '--debug'
+      # cannot be used multiple times" if you do.
       - name: Build (debug)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           includeDebug: true
-          args: --debug
 
       - name: Upload desktop debug artifact
         uses: actions/upload-artifact@v4
@@ -64,6 +74,34 @@ jobs:
           name: ${{ matrix.artifact-name }}
           path: |
             src-tauri/target/debug/bundle/**
+          retention-days: 14
+
+      # Grabs this job's own console output (every step above, including
+      # tauri-action's) via the Actions API and saves it as a plain-text
+      # artifact, so a failure can be diagnosed from the downloaded file
+      # instead of copy-pasting out of the Actions UI.
+      - name: Fetch job log
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          job_name="desktop-debug (${{ matrix.platform }}, ${{ matrix.artifact-name }})"
+          job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+            --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+          if [ -n "$job_id" ]; then
+            gh run view "${{ github.run_id }}" --job "$job_id" --log > "${{ matrix.artifact-name }}.log" 2>&1 || \
+              echo "Failed to fetch log for job id $job_id" >> "${{ matrix.artifact-name }}.log"
+          else
+            echo "Could not resolve job id for '$job_name'" > "${{ matrix.artifact-name }}.log"
+          fi
+
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}-log
+          path: ${{ matrix.artifact-name }}.log
           retention-days: 14
 
   android-debug:
@@ -125,4 +163,30 @@ jobs:
         with:
           name: arkdown-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          retention-days: 14
+
+      # Same rationale as the desktop-debug job: save this job's full
+      # console output (NDK/cargo/gradle included) as a downloadable file.
+      - name: Fetch job log
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          job_name="android-debug"
+          job_id=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+            --jq ".jobs[] | select(.name == \"$job_name\") | .id" | head -n1)
+          if [ -n "$job_id" ]; then
+            gh run view "${{ github.run_id }}" --job "$job_id" --log > android-debug.log 2>&1 || \
+              echo "Failed to fetch log for job id $job_id" >> android-debug.log
+          else
+            echo "Could not resolve job id for '$job_name'" > android-debug.log
+          fi
+
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arkdown-android-debug-log
+          path: android-debug.log
           retention-days: 14
